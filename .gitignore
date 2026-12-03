@@ -1,5 +1,6 @@
 # 실행 산출물 — 로그는 커밋하지 않는다
 disk_cleanup_log_*.txt
+logs/
 
 # Python
 __pycache__/

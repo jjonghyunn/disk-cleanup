@@ -27,7 +27,7 @@ python disk_cleanup.py --apply               # 둘 다 (RUN_* 상수 기준)
 ```
 
 - **기본은 항상 dry-run** — `--apply` 없이는 어떤 파일도 건드리지 않는다.
-- 실행 로그는 스크립트 폴더에 `disk_cleanup_log_YYMMDD_HHMM.txt` 로 남는다 (`LOG_TO_FILE`).
+- 실행 로그는 스크립트 폴더 아래 `logs\disk_cleanup_log_YYMMDD_HHMM.txt` 로 남는다 (`LOG_TO_FILE` / `LOG_DIR`). `LOG_KEEP_DAYS`(기본 30일)보다 오래된 로그는 저장할 때 자동 삭제된다.
 
 ### 권장 실행 순서
 
@@ -84,7 +84,7 @@ python disk_cleanup.py --dehydrate --apply  # 5) 온라인화 실행
 | `CACHE_MAX_AGE_DAYS` | 숫자를 넣으면 그보다 오래된 항목만 삭제 (`None` = 전부) |
 
 ### 공통
-`DRIVE`(여유 공간 표시 대상), `PROGRESS_EVERY`(진행률 출력 간격), `REPORT_TOP_N`, `LOG_TO_FILE` / `LOG_BASENAME`
+`DRIVE`(여유 공간 표시 대상), `PROGRESS_EVERY`(진행률 출력 간격), `REPORT_TOP_N`, `LOG_TO_FILE` / `LOG_DIR`(로그 폴더, 기본 `logs`) / `LOG_BASENAME` / `LOG_KEEP_DAYS`(로그 보관 일수, `None` = 삭제 안 함)
 
 ---
 

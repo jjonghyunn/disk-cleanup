@@ -1,12 +1,11 @@
 # disk_cleanup.py
-# 2026-10-29  Jonghyun Park w/ Claude
+# 2026-12-03  Jonghyun Park w/ Claude
 #
 # 변경 이력
+#   2026-12-03 : 실행 로그를 스크립트 폴더 바로 아래가 아니라 LOG_DIR(기본 logs\) 하위 폴더에 쌓도록 변경.
+#     · LOG_KEEP_DAYS 추가 — 로그 저장 때 그보다 오래된 로그 파일을 자동 삭제 (None = 삭제 안 함).
 #   2026-10-29 : CACHE_PROTECT_RECENT 추가 — 최근 6시간 안에 수정된 Temp\scoped_dir*(Selenium headless Chrome
 #     임시 프로필)는 삭제 제외. 정기 정리가 브라우저 자동화(Selenium) 실행과 겹치면 실행 중인 Chrome 프로필을 지울 수 있었다.
-#   2026-10-27 : 캐시 정리 중 Temp 파일이 목록 조회 직후 사라지면 FileNotFoundError 로 전체가 죽던 버그 수정.
-#     · clean_cache() 의 크기 측정(getsize)을 try 로 감싸 사라진 항목은 skip.
-#     · CACHE_PROTECT_KEYWORDS 에 gen_py 추가 — 스케줄 실행이 Outlook(win32com) 작업과 겹쳐도 캐시를 안 지우게.
 #   (이전 버전 이력은 git history / GitHub Releases 참조 — 헤더에는 최근 2개 항목만 남긴다)
 #
 # 로컬 디스크 공간 확보 도구 (Windows 전용)
@@ -84,8 +83,10 @@ CACHE_MAX_AGE_DAYS = None
 DRIVE = "C:\\"                  # 여유 공간을 표시할 드라이브
 PROGRESS_EVERY = 500            # N개 처리마다 진행률 출력
 REPORT_TOP_N = 20               # --report 에서 보여줄 상위 폴더 수
-LOG_TO_FILE = True              # 실행 로그를 스크립트 폴더에 남길지
+LOG_TO_FILE = True              # 실행 로그를 파일로 남길지
+LOG_DIR = "logs"                # 로그 폴더. 상대경로면 스크립트 폴더 기준, 절대경로도 가능
 LOG_BASENAME = "disk_cleanup_log"
+LOG_KEEP_DAYS = 30              # 이 일수보다 오래된 로그는 저장 시 자동 삭제 (None = 삭제 안 함)
 
 # ════════════════════════ 내부 사용 ════════════════════════
 
@@ -135,11 +136,31 @@ def log(msg=""):
 def flush_log():
     if not LOG_TO_FILE or not _log_lines:
         return
+    log_dir = LOG_DIR if os.path.isabs(LOG_DIR) else os.path.join(SCRIPT_DIR, LOG_DIR)
+    os.makedirs(log_dir, exist_ok=True)
     ts = datetime.now().strftime("%y%m%d_%H%M")
-    path = os.path.join(SCRIPT_DIR, f"{LOG_BASENAME}_{ts}.txt")
+    path = os.path.join(log_dir, f"{LOG_BASENAME}_{ts}.txt")
     with open(path, "w", encoding="utf-8") as fp:
         fp.write("\n".join(_log_lines))
     print(f"\n로그: {path}")
+    prune_logs(log_dir)
+
+
+def prune_logs(log_dir):
+    """LOG_KEEP_DAYS 보다 오래된 로그 파일 삭제 (LOG_BASENAME_*.txt 만 대상)"""
+    if LOG_KEEP_DAYS is None:
+        return
+    cutoff = (datetime.now() - timedelta(days=LOG_KEEP_DAYS)).timestamp()
+    removed = 0
+    for path in glob.glob(os.path.join(log_dir, f"{LOG_BASENAME}_*.txt")):
+        try:
+            if os.path.getmtime(path) < cutoff:
+                os.remove(path)
+                removed += 1
+        except OSError:
+            pass
+    if removed:
+        print(f"오래된 로그 {removed}개 삭제 ({LOG_KEEP_DAYS}일 초과)")
 
 
 def free_gb():
